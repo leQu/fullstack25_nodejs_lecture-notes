@@ -26,7 +26,7 @@ export function byPassword(req, res, next){
   }
 
   try {
-    req.user = jwt.verify(token, 'password');
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
   } catch(err){
     res.status(401).json({ error: 'Fel uppgifter' });

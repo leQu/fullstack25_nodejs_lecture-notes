@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node --watch --env-file=.env src/server.js",
     "start": "node --env-file=.env src/server.js",
-    "seed": "node scripts/seed.js",
+    "seed": "node --env-file=.env scripts/seed.js",
     "demo:event-loop": "node demos/01-event-loop.js",
     "demo:http": "node demos/02-http-server.js",
     "demo:order": "node demos/03-guess-the-order.js",

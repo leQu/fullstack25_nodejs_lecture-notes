@@ -13,7 +13,7 @@ import { registerUser, loginUser, getUser, getAllUsers, updateUser } from '../co
 
 const router = express.Router();
 
-router.post('/register', registerUser);
+router.post('/register', validateCredentials, validateNewUser, registerUser);
 router.post('/login', loginUser);
 router.get('/user', auth.byPassword, getUser);
 

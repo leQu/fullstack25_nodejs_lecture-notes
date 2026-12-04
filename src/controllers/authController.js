@@ -2,18 +2,21 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { register, specificUser, findUser, allUsers, updateUserById } from '../../db/db.js';
 import { isText } from '../validation.js';
-import { permissions } from '../roles.js'
+import { permissions, ROLES } from '../roles.js'
 
 export const registerUser = async (req, res) => {
-  const { username, password, role } = req.body ?? {};
+  const { username, password } = req.body ?? {};
   if (!isText(username) || !isText(password)) {
     return res.status(400).json({ error: 'Fyll i namn och lösenord' });
   }
   try {
     const hash = await bcrypt.hash(password, 10);
-    const user = await register(username, hash, role);
+    const user = await register(username, hash);
     res.status(201).json({ id: user.id, username: user.username, role: user.role });
   } catch (err) {
+    if (err.code === 11000){
+      return res.status(409).json({error:'Användarnamnet är upptaget'})
+    }
     console.error(err);
     res.status(500).json({ error: 'Kunde inte skapa ny användare' });
   }
@@ -27,15 +30,15 @@ export const loginUser = async (req, res) => {
     }
 
     const user = await findUser(username);
-    const isValid = user && (await bcrypt.compare(password, user.password));
+    const loginOk = user && (await bcrypt.compare(password, user.password));
 
-    if (!isValid) {
-      res.status(401).json({ error: 'Kunde inte authentisera användaren' });
+    if (!loginOk) {
+      return res.status(401).json({ error: 'Kunde inte authentisera användaren' });
     }
 
-    const payload = { id: user.id, username: user.username, role:user.role };
+    const payload = { id: user.id, username: user.username, role: user.role };
 
-    const token = jwt.sign(payload, 'password', {
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
       expiresIn: '1h',
     });
 
@@ -52,7 +55,7 @@ export const getUser = async (req, res) => {
     res.status(200).json(userData);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Kunde hämta användare' });
+    res.status(500).json({ error: 'Kunde inte hämta användare' });
   }
 };
 
@@ -68,37 +71,33 @@ export const getAllUsers = async (req, res) => {
 
 export const updateUser = async (req, res) => {
   try {
-    const newData = req.body;
+    const newData = { username: req.body.username, role: req.body.role };
     const userId = req.params.id;
-
-    // TODO: Datavalidation need
-
-    const currentUserData = await specificUser(userId)
-
+    if(!isText(newData.username)){
+      return res.status(400).json({error: 'Fyll i ett användarnamn'})
+    }
+    if (newData.role && !ROLES.includes(newData.role)) {
+      return res.status(400).json({error: 'Du har sökt en saknad roll'})
+    }
+    const targetUser = await specificUser(userId)
+    const myLevel = ROLES.indexOf(req.user.role);
+    const newLevel = ROLES.indexOf(newData.role);
+    if (newData.role && newLevel >= myLevel){
+      return res.status(403).json({error: 'Du har inte behörighet att ge en roll lika hög som dig eller högre'});
+    } 
+    const isSelf = userId === req.user.id;
+    if(isSelf && newData.role){
+      return res.status(403).json({error: 'Du får inte ändra din egen roll'});
+    }
     const myPermissions = permissions[req.user.role];
-    const usersPermissions = permissions[currentUserData.role];
+    const targetPermissions = permissions[targetUser.role];
 
-    const allIncluded = usersPermissions.every((permission) => {
+    const canUpdate = targetPermissions.every((permission) => {
         return myPermissions.includes(permission)
     })
-
-    /*
-      Only username and role should be changable
-    */
-
-    /*
-        TODO: Should not be able to upgrade someone to same role or higher as self. 
-    */
-
-    /*
-      Update self is fine but not change role??
-    */
-
-    if(!allIncluded || req.user.role === currentUserData.role){
-      res.status(403).json({error: 'You can not update this user'})
+    if(!canUpdate || req.user.role === targetUser.role && !isSelf){
+      return res.status(403).json({error: 'You can not update this user'})
     }
-
-    console.log(currentUserData, newData)
 
     const updatedUser = await updateUserById(userId, newData)
 

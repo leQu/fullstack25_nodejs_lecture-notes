@@ -1,14 +1,14 @@
+import mongoose from 'mongoose';
 import { httpError } from './utils/httpError.js';
 
 export const CATEGORIES = ['starter', 'main', 'dessert'];
 
-// req.params är alltid text: '/dishes/2' ger id '2', och '/dishes/abc' ger 'abc'
-export function parseId(value) {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id < 1) {
+// Om id:t inte är ett giltigt MongoDB-id, säg 400. Annars gå vidare
+export function parseDishId(value) {
+  if (!mongoose.isValidObjectId(value)) {
     throw httpError(400, `Ogiltigt id: ${value}`);
   }
-  return id;
+  return value;
 }
 
 export function isText(value) {
@@ -20,8 +20,6 @@ export function isText(value) {
 export function validateDish(body = {}, { partial = false } = {}) {
   const errors = [];
   const { name, price, category } = body;
-
-  console.log(name,price,category)
 
   if (!partial || name !== undefined) {
     if (typeof name !== 'string' || name.trim() === '') {
@@ -57,8 +55,8 @@ export function validateOrder(body = {}) {
   const errors = [];
   const { dishId, quantity, table } = body;
 
-  if (!Number.isInteger(dishId) || dishId < 1) {
-    errors.push('dishId måste vara ett heltal');
+  if (!mongoose.isValidObjectId(dishId)) {
+    errors.push('dishId måste vara ett giltigt id');
   }
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
     errors.push('quantity måste vara ett heltal mellan 1 och 20');
