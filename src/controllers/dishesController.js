@@ -2,15 +2,26 @@
 import { httpError } from '../utils/httpError.js';
 import { parseDishId, validateDish, pickDishFields } from '../validation.js';
 import * as db from '../../db/db.js';
+import { redis } from '../cache.js';
 
 // GET /dishes?category=main&maxPrice=200
 export async function listDishes(req, res) {
   // req.query är alltid text: ?maxPrice=200 ger '200'
   const { category } = req.query;
+  if (!category) {
+    return res.status(400).json({ error: 'category måste vara satt' });
+  }
+  const cachedDishes = await redis.get(`dishes:${category}`);
+  if (cachedDishes) {
+    console.log('Hämtar rätter från cache');
+    return res.json(JSON.parse(cachedDishes));
+  }
   const maxPrice = req.query.maxPrice === undefined ? undefined : Number(req.query.maxPrice);
   if (Number.isNaN(maxPrice)) throw httpError(400, 'maxPrice måste vara ett tal');
 
   const dishes = await db.readDishes({ category, maxPrice });
+  await redis.setEx(`dishes:${category}`, 5, JSON.stringify(dishes));
+  console.log('Hämtar rätter från databas');
   res.json(dishes);
 }
 
@@ -36,7 +47,7 @@ export async function updateDish(req, res) {
   const id = parseDishId(req.params.id);
   const errors = validateDish(req.body, { partial: true });
   if (errors.length > 0) return res.status(400).json({ errors });
-
+  await redis.del(`dishes:${req.body.category}`);
   const dish = await db.updateDish(id, pickDishFields(req.body));
   if (!dish) return res.status(404).json({ error: 'Rätten finns inte' });
 
