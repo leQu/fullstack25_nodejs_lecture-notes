@@ -4,7 +4,7 @@ import { httpError } from './utils/httpError.js';
 export const CATEGORIES = ['starter', 'main', 'dessert'];
 
 // Om id:t inte är ett giltigt MongoDB-id, säg 400. Annars gå vidare
-export function parseDishId(value) {
+export function parseId(value) {
   if (!mongoose.isValidObjectId(value)) {
     throw httpError(400, `Ogiltigt id: ${value}`);
   }

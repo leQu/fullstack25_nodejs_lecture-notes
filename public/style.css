@@ -1,0 +1,26 @@
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px;
+  color: #17201a;
+  background: #f5f6f2;
+}
+h1 { margin-bottom: 4px; }
+h2 { font-size: 1.2rem; margin-bottom: 8px; }
+section {
+  background: #fff;
+  border: 1px solid #d8ded6;
+  border-radius: 10px;
+  padding: 4px 18px 16px;
+  margin-bottom: 16px;
+}
+form { display: flex; gap: 8px; flex-wrap: wrap; }
+input { flex: 1; min-width: 140px; padding: 8px; border: 1px solid #c9cfc7; border-radius: 6px; }
+button { padding: 8px 14px; border: 0; border-radius: 6px; background: #3a8a2c; color: #fff; cursor: pointer; }
+button[type="button"] { background: #5b675f; }
+#messages { list-style: none; padding: 0; max-height: 240px; overflow-y: auto; }
+#messages li { padding: 4px 0; border-bottom: 1px solid #eee; }
+#gallery { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+#gallery img { width: 160px; height: 120px; object-fit: cover; border-radius: 6px; }
+.status, #who, .links { color: #5b675f; font-size: 0.9rem; }

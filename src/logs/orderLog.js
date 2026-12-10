@@ -1,9 +1,12 @@
 // Orderloggen: en textfil där varje beställning blir en rad.
+// Obs: på Render töms disken vid varje omstart, så filen börjar om från tom. Beställningarna
+// själva finns kvar i MongoDB, det är bara den här loggen som försvinner.
 // Här använder vi streams från föreläsning 3: en Writable för att skriva,
 // och readline + for await för att läsa rad för rad.
 import { createReadStream, createWriteStream, mkdirSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import path from 'node:path';
+import { logger } from '../logger.js';
 
 export const orderLogFile = path.join(import.meta.dirname, '..', '..', 'logs', 'orders.log');
 
@@ -12,7 +15,7 @@ mkdirSync(path.dirname(orderLogFile), { recursive: true });
 
 // En Writable stream som är öppen hela tiden. flags: 'a' = lägg till, skriv inte över.
 const logStream = createWriteStream(orderLogFile, { flags: 'a' });
-logStream.on('error', (err) => console.error('Kunde inte skriva till orderloggen:', err.message));
+logStream.on('error', (err) => logger.error(`Kunde inte skriva till orderloggen: ${err.message}`));
 
 // En tab-separerad rad: tid, bord, rätt, antal
 export function logOrder(order, dish) {

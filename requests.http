@@ -1,89 +1,149 @@
-# Testa API:et direkt i VS Code med tillägget REST Client (eller Thunder Client).
+# Testa API:et direkt i VS Code med tillägget REST Client.
 # Klicka på "Send Request" ovanför varje förfrågan.
+#
+# Kör först: npm run seed (med ADMIN_PASSWORD i .env, så finns användaren admin)
+# Mot Render: byt baseUrl till din adress, t.ex. https://restaurang-api.onrender.com
 
 @baseUrl = http://localhost:3000
-@apiKey = hemlig-nyckel-123
+@adminPassword = byt-till-ditt-ADMIN_PASSWORD
+@apiKey = byt-till-din-API_KEY
 
-### Startsidan
-GET {{baseUrl}}/
+### Lever servern? → 200 { "status": "ok" }
+GET {{baseUrl}}/health
+
+# ---------- Menyn: öppen för alla ----------
 
 ### Hela menyn
 GET {{baseUrl}}/dishes
 
-### Filtrera med query-strängen
+### Filtrera med query-strängen (båda filtren är valfria)
 GET {{baseUrl}}/dishes?category=main&maxPrice=200
 
-### En rätt (req.params)
-GET {{baseUrl}}/dishes/2
+### Okänd kategori → 400
+GET {{baseUrl}}/dishes?category=snacks
 
 ### Ogiltigt id → 400
 GET {{baseUrl}}/dishes/abc
 
-### Lägg till en rätt utan nyckel → 401
+### Menyn som textfil (res.sendFile)
+GET {{baseUrl}}/menu.txt
+
+# ---------- Konton (föreläsning 6 och 7) ----------
+
+### Registrera en gäst → 201 (409 om namnet är upptaget)
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{ "username": "anna", "password": "Hemligt1!" }
+
+### För svagt lösenord → 400
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{ "username": "bertil", "password": "hej" }
+
+### Logga in som gäst
+# @name guestLogin
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{ "username": "anna", "password": "Hemligt1!" }
+
+### Logga in som admin (skapas av npm run seed med ADMIN_PASSWORD)
+# @name adminLogin
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "{{adminPassword}}" }
+
+### NoSQL-injektion → 400, inte inloggad
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{ "username": { "$ne": "" }, "password": "x" }
+
+### Vem är jag?
+GET {{baseUrl}}/user
+Authorization: Bearer {{guestLogin.response.body.token}}
+
+### Alla användare: bara admin → 200
+GET {{baseUrl}}/users
+Authorization: Bearer {{adminLogin.response.body.token}}
+
+# ---------- Ändra menyn: kräver rätt roll ----------
+
+### Gäst försöker lägga till en rätt → 403
 POST {{baseUrl}}/dishes
 Content-Type: application/json
+Authorization: Bearer {{guestLogin.response.body.token}}
 
 { "name": "Kladdkaka", "price": 85, "category": "dessert" }
 
-### Lägg till en rätt med nyckel → 201
+### Admin lägger till en rätt → 201
+# @name newDish
 POST {{baseUrl}}/dishes
 Content-Type: application/json
-x-api-key: {{apiKey}}
-
-{ "name": "Kladdkaka", "price": 85, "category": "dessert" }
-
-### Samma igen → 409 (finns redan)
-POST {{baseUrl}}/dishes
-Content-Type: application/json
-x-api-key: {{apiKey}}
+Authorization: Bearer {{adminLogin.response.body.token}}
 
 { "name": "Kladdkaka", "price": 85, "category": "dessert" }
 
 ### Felaktig data → 400 med en lista över felen
 POST {{baseUrl}}/dishes
 Content-Type: application/json
-x-api-key: {{apiKey}}
+Authorization: Bearer {{adminLogin.response.body.token}}
 
 { "name": "", "price": -5, "category": "snacks" }
 
-### Ändra priset (PATCH = bara de fält som skickas)
-PATCH {{baseUrl}}/dishes/2
+### Ändra priset (PATCH = bara de fält som skickas). Cachen töms.
+PATCH {{baseUrl}}/dishes/{{newDish.response.body._id}}
 Content-Type: application/json
-x-api-key: {{apiKey}}
+Authorization: Bearer {{adminLogin.response.body.token}}
 
-{ "price": 199 }
+{ "price": 95 }
 
-### Ta bort en rätt → 204
-DELETE {{baseUrl}}/dishes/6
-x-api-key: {{apiKey}}
+### Ta bort rätten → 204
+DELETE {{baseUrl}}/dishes/{{newDish.response.body._id}}
+Authorization: Bearer {{adminLogin.response.body.token}}
+
+# ---------- Beställningar: personal och admin ----------
+
+### Hämta en rätt att beställa
+# @name firstDish
+GET {{baseUrl}}/dishes?category=main
 
 ### Lägg en beställning → 201
 POST {{baseUrl}}/orders
 Content-Type: application/json
+Authorization: Bearer {{adminLogin.response.body.token}}
 
-{ "dishId": 2, "quantity": 2, "table": 4 }
+{ "dishId": "{{firstDish.response.body.$[0]._id}}", "quantity": 2, "table": 4 }
 
-### Alla beställningar, med rättens namn
-GET {{baseUrl}}/orders
+### Beställningarna, en sida i taget (föreläsning 8)
+GET {{baseUrl}}/orders?page=1&limit=10
+Authorization: Bearer {{adminLogin.response.body.token}}
 
-### Sålda rätter (läser loggen rad för rad)
+### Sålda rätter (läser orderloggen rad för rad)
 GET {{baseUrl}}/orders/stats
-
-### Hela orderloggen som en stream (kräver nyckel)
-GET {{baseUrl}}/orders/log
-x-api-key: {{apiKey}}
+Authorization: Bearer {{adminLogin.response.body.token}}
 
 ### Exportera beställningarna gzippade
 GET {{baseUrl}}/orders/export
+Authorization: Bearer {{adminLogin.response.body.token}}
 
-### Menyn som textfil (res.sendFile)
-GET {{baseUrl}}/menu.txt
+### Hela orderloggen som en stream (kräver API-nyckeln)
+GET {{baseUrl}}/orders/log
+x-api-key: {{apiKey}}
+
+# ---------- Fel ----------
 
 ### Trasig JSON → 400
-POST {{baseUrl}}/orders
+POST {{baseUrl}}/login
 Content-Type: application/json
 
-{ "dishId": 2, "quantity": 2,
+{ "username": "anna",
 
 ### Okänd rutt → 404
 GET {{baseUrl}}/drinks
+
+# Bilduppladdning (POST /upload) testas enklast i webbläsaren på startsidan,
+# eller i Postman: Body → form-data, nyckeln file, typen File.

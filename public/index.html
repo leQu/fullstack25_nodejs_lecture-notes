@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restaurangen</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Restaurangen</h1>
+    <p id="who">Du är inte inloggad: du chattar som Gäst.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Menyn</h2>
+      <ul id="menu"><li>Hämtar menyn …</li></ul>
+      <p class="links">
+        API: <a href="/dishes">/dishes</a> ·
+        <a href="/dishes?category=main">/dishes?category=main</a> ·
+        <a href="/menu.txt">/menu.txt</a> ·
+        <a href="/health">/health</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>Logga in</h2>
+      <form id="login-form">
+        <input id="login-username" placeholder="Användarnamn" autocomplete="username" required>
+        <input id="login-password" type="password" placeholder="Lösenord" autocomplete="current-password" required>
+        <button>Logga in</button>
+        <button type="button" id="logout-button">Logga ut</button>
+      </form>
+      <p class="status" id="login-status"></p>
+    </section>
+
+    <section>
+      <h2>Chatten</h2>
+      <ul id="messages"></ul>
+      <form id="chat-form">
+        <input id="message-input" placeholder="Skriv …" maxlength="500" autocomplete="off">
+        <button>Skicka</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Bilder</h2>
+      <form id="upload-form">
+        <input id="file-input" type="file" accept="image/jpeg,image/png" required>
+        <button>Ladda upp</button>
+      </form>
+      <p class="status" id="upload-status">Kräver inloggning som personal eller admin. JPG eller PNG, max 5 MB.</p>
+      <div id="gallery"></div>
+    </section>
+  </main>
+
+  <!-- socket.io skickar själv ut klientkoden -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Vår kod i en egen fil: Helmet tillåter inte skript direkt i HTML:en -->
+  <script src="/app.js"></script>
+</body>
+</html>
