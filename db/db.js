@@ -3,8 +3,12 @@ import mongoose from 'mongoose';
 import { Dish } from './models/dish.js';
 import { User } from './models/user.js';
 import { Order } from './models/order.js';
-//Koppla upp mot adressen i .env, och om den saknas,använd Själva adressen står kvar
-await mongoose.connect(process.env.MONGODB_URL ?? 'mongodb://127.0.0.1:27017/restaurang');
+// Ingen reservadress på localhost: på en server finns ingen databas där,
+// och då är ett tydligt fel direkt bättre än en timeout efter 30 sekunder.
+if (!process.env.MONGODB_URL) {
+  throw new Error('MONGODB_URL saknas: lägg till den i .env eller hos Render');
+}
+await mongoose.connect(process.env.MONGODB_URL);
 
 export async function createDish(body) {
   return Dish.create(body);
@@ -22,7 +26,7 @@ export async function readDish(id) {
 }
 
 export async function updateDish(id, dish) {
-  return Dish.findByIdAndUpdate(id, dish, { new: true, runValidators: true });
+  return Dish.findByIdAndUpdate(id, dish, { returnDocument: 'after', runValidators: true });
 }
 
 export async function deleteDish(id) {
@@ -46,13 +50,23 @@ export async function register(username, password) {
 }
 
 export async function updateUserById(id, user){
-  return User.findByIdAndUpdate(id, user, { new: true, runValidators: true }).select('-password')
+  return User.findByIdAndUpdate(id, user, { returnDocument: 'after', runValidators: true }).select('-password')
 }
 export async function createOrder(order) {
   return Order.create(order)
 }
-export async function readOrders(){
+// Alla beställningar, till exporten
+export async function readOrders() {
   return Order.find();
+}
+
+// En sida beställningar, nyast först (föreläsning 8).
+// _id som andra sortering ger samma ordning varje gång, även om två har samma tid.
+export async function readOrderPage(page, limit) {
+  return Order.find()
+    .sort({ createdAt: -1, _id: -1 })
+    .skip((page - 1) * limit)
+    .limit(limit);
 }
 export async function readOrder(id){
   return Order.findById(id);

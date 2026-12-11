@@ -7,5 +7,8 @@ const dishSchema = new mongoose.Schema({
   category: { type: String, enum: ['starter', 'main', 'dessert'] },
 });
 
+// Index (föreläsning 8): vi filtrerar menyn på kategori och pris
+dishSchema.index({ category: 1, price: 1 });
+
 // Modellen: det du använder för att skapa, läsa, ändra och ta bort
 export const Dish = mongoose.model('Dish', dishSchema);

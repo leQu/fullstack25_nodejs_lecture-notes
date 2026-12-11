@@ -4,26 +4,35 @@ import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import * as db from '../../db/db.js';
 import { logOrder, countDishesSold, orderLogFile } from '../logs/orderLog.js';
-import { parseDishId, validateOrder } from '../validation.js';
+import { parseId, validateOrder } from '../validation.js';
 
-// GET /orders – beställningarna, med namnet på rätten
+// Håll ett tal inom gränser (föreläsning 8)
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+// GET /orders?page=1&limit=10 – en sida beställningar, nyast först, med namnet på rätten
 export async function listOrders(req, res) {
-  const allOrders = await db.readOrders();
+  // Gränser: ingen kan be om sida -5 eller 100 000 beställningar på en gång
+  const page = clamp(Number.parseInt(req.query.page) || 1, 1, 1000);
+  const limit = clamp(Number.parseInt(req.query.limit) || 10, 1, 50);
+
+  const orders = await db.readOrderPage(page, limit);
   const allDishes = await db.readDishes();
 
   // Koppla ihop beställning och rätt för hand. I SQL heter det här en JOIN.
   const dishNames = new Map(allDishes.map((dish) => [dish.id, dish.name]));
-  const withNames = allOrders.map((order) => ({
+  const items = orders.map((order) => ({
     ...order.toObject(),
-    dishName: dishNames.get(order.dishId.toString()) ?? '(Borttagen rätt)'
+    dishName: dishNames.get(order.dishId.toString()) ?? '(Borttagen rätt)',
   }));
 
-  res.json(withNames);
+  res.json({ page, limit, items });
 }
 
 // GET /orders/:id
 export async function getOrder(req, res) {
-  const order = await db.readOrder(parseDishId(req.params.id));
+  const order = await db.readOrder(parseId(req.params.id));
   if (!order) return res.status(404).json({ error: 'Beställningen finns inte' });
 
   res.json(order);
@@ -45,7 +54,8 @@ export async function createOrder(req, res) {
   res.status(201).json(order);
 }
 
-// GET /orders/stats – läser orderloggen rad för rad
+// GET /orders/stats – läser orderloggen rad för rad.
+// Obs: på Render töms disken vid omstart, och då börjar statistiken om från noll.
 export async function orderStats(req, res) {
   res.json(await countDishesSold());
 }

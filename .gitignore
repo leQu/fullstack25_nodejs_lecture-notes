@@ -1,7 +1,9 @@
 node_modules
 .env
+.DS_Store
 
 # Skapas när appen körs
 /logs/
+/uploads/
 db/orders.json
 demos/output/

@@ -1,0 +1,23 @@
+# Render Blueprint: allt som annars fylls i för hand i formuläret.
+# Använd: Render → New → Blueprint → välj repot. Render frågar efter MONGODB_URL.
+# Vill du hellre klicka själv (New → Web Service) behövs inte den här filen. Se README.
+services:
+  - type: web
+    name: restaurang-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Adressen från Atlas, med /restaurang. sync: false = Render frågar efter värdet.
+      - key: MONGODB_URL
+        sync: false
+      # Render skapar långa slumpade värden åt oss
+      - key: JWT_SECRET
+        generateValue: true
+      - key: API_KEY
+        generateValue: true
