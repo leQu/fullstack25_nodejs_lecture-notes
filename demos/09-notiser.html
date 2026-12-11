@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="sv">
+<head><meta charset="utf-8"><title>Notiser</title></head>
+<body>
+  <h1>Nya bilder från köket</h1>
+  <form id="form">
+    <input type="file" id="file" accept="image/*">
+    <button>Ladda upp</button>
+  </form>
+  <p id="status"></p>
+  <ul id="notices"></ul>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const status = document.getElementById('status');
+
+    document.getElementById('form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const file = document.getElementById('file').files[0];
+      if (!file) return;
+
+      // FormData skickas som multipart/form-data, det format multer läser
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const response = await fetch('/upload', { method: 'POST', body: formData });
+        const data = await response.json();
+        status.textContent = response.ok ? 'Uppladdad!' : `Fel: ${data.error}`;
+      } catch (error) {
+        status.textContent = `Kunde inte nå servern: ${error.message}`;
+      }
+    });
+
+    // Kommer till alla flikar, även den som laddade upp
+    socket.on('newImage', ({ url, name }) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = `Ny bild: ${name}`;
+      item.append(link);
+      document.getElementById('notices').prepend(item);
+    });
+  </script>
+</body>
+</html>

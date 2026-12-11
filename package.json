@@ -13,7 +13,10 @@
     "demo:order": "node demos/03-guess-the-order.js",
     "demo:styles": "node demos/03-three-styles.js",
     "demo:buffers": "node demos/03-buffers.js",
-    "demo:gzip": "node demos/03-gzip-copy.js"
+    "demo:gzip": "node demos/03-gzip-copy.js",
+    "demo:chatt": "node demos/09-chatt.js",
+    "demo:upload": "node demos/09-uppladdning.js",
+    "demo:notiser": "node demos/09-notiser.js"
   },
   "engines": {
     "node": ">=22.9"

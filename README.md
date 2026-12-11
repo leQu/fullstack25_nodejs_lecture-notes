@@ -51,6 +51,7 @@ node -e "console.log(crypto.randomBytes(32).toString('hex'))"
 | `npm start` | Startar utan `--watch`. Läser `.env` om den finns, annars bara miljövariablerna. Det är det Render kör. |
 | `npm run seed` | Tömmer menyn och beställningarna och lägger in startmenyn. Användare rörs inte, förutom `admin`. |
 | `npm run demo:…` | De fristående exemplen från föreläsning 1–3, se `demos/` |
+| `npm run demo:chatt`, `demo:upload`, `demo:notiser` | Minimala lösningar på lektion 9, på http://localhost:4000 |
 
 ## Lansera på Render
 
@@ -103,7 +104,7 @@ fullstack25_nodejs_lecture-notes/
 ├── public/                    startsidan: index.html, app.js, style.css
 ├── files/meny.txt             skickas med res.sendFile
 ├── scripts/seed.js            återställer datan
-├── demos/                     fristående exempel från föreläsning 1–3
+├── demos/                     fristående exempel från föreläsning 1–3 och lösningar på lektion 9
 ├── render.yaml                Render Blueprint
 └── requests.http              färdiga förfrågningar att testa med
 ```
@@ -171,6 +172,7 @@ En ogiltig token ger `connect_error`.
 | 8 | Index och pagination med gränser | `db/models/`, `listOrders` i `src/controllers/ordersController.js` |
 | 9 | socket.io: `server.listen`, `io.emit`, token i handskakningen | `src/server.js`, `src/realtime.js`, `public/app.js` |
 | 9 | multer: gränser, filtyper, egna filnamn, `MulterError` | `src/middleware/upload.js`, `src/middleware/errors.js` |
+| 9 | Lektionens uppgifter (chatt, `/upload`, notiser) utan databas och inloggning | `demos/09-*.js` |
 | Extra | Driftsättning: miljövariabler, `/health`, Render och Atlas | `src/config.js`, `render.yaml`, avsnittet ovan |
 
 Det som inte finns här: cluster och PM2 från föreläsning 8. Render startar om processen själv,
